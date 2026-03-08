@@ -102,6 +102,7 @@ export default class ElectronModule {
             })
             this.registerGlobalHotkey()
             this.updateVibrancy()
+            this.updateDarkMode()
             this.updateWindowControlsColor()
         })
 

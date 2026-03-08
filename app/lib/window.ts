@@ -105,6 +105,11 @@ export class Window {
             bwOptions.visualEffectState = 'active'
         }
 
+        // Set theme before creating the window so the BrowserWindow gets the
+        // correct NSAppearance from the start and the renderer sees the correct
+        // nativeTheme.shouldUseDarkColors value immediately
+        this.setDarkMode(this.configStore.appearance?.colorSchemeMode ?? 'dark')
+
         if (process.platform === 'darwin') {
             this.window = new BrowserWindow(bwOptions) as GlasstronWindow
         } else {
@@ -119,8 +124,6 @@ export class Window {
             } else if (process.platform === 'win32' && this.configStore.appearance?.vibrancy) {
                 this.setVibrancy(true)
             }
-
-            this.setDarkMode(this.configStore.appearance?.colorSchemeMode ?? 'dark')
 
             if (!options.hidden) {
                 if (maximized) {
@@ -210,13 +213,21 @@ export class Window {
 
     setDarkMode (mode: string): void {
         if (process.platform === 'darwin') {
-            if ('light' === mode ) {
-                nativeTheme.themeSource = 'light'
+            let target: typeof nativeTheme.themeSource
+            if ('light' === mode) {
+                target = 'light'
             } else if ('auto' === mode) {
-                nativeTheme.themeSource = 'system'
+                target = 'system'
             } else {
-                nativeTheme.themeSource = 'dark'
+                target = 'dark'
             }
+            // If the theme source is already the target value, Electron won't
+            // fire an 'updated' event, so force a cycle to ensure the renderer
+            // picks up the correct shouldUseDarkColors on startup
+            if (nativeTheme.themeSource === target) {
+                nativeTheme.themeSource = target === 'dark' ? 'light' : 'dark'
+            }
+            nativeTheme.themeSource = target
         }
     }
 
