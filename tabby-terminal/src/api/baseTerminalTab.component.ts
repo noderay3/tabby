@@ -442,13 +442,19 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             this.multifocus.cancel()
         })
 
+        let wasScrolledToBottom = true
         this.visibility$
             .pipe(debounce(visibility => interval(visibility ? 0 : INACTIVE_TAB_UNLOAD_DELAY)))
             .subscribe(visibility => {
                 if (this.frontend instanceof XTermFrontend) {
                     if (visibility) {
                         this.frontend.xterm.refresh(0, this.frontend.xterm.rows - 1)
+                        if (wasScrolledToBottom) {
+                            this.frontend.scrollToBottom()
+                        }
                     } else {
+                        const buf = this.frontend.xterm.buffer.active
+                        wasScrolledToBottom = buf.viewportY >= buf.baseY
                         this.frontend.xterm.element?.querySelectorAll('canvas').forEach(c => {
                             c.height = c.width = 0
                             c.style.height = c.style.width = '0px'
